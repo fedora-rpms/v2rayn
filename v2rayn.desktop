@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=v2rayN
+GenericName=Proxy Client
+GenericName[ru]=Прокси-клиент
+Comment=Manage proxy profiles and routing rules for Xray and sing-box
+Comment[ru]=Управление профилями прокси и правилами маршрутизации для Xray и sing-box
+Exec=v2rayn
+Icon=v2rayn
+Terminal=false
+Categories=Network;
+Keywords=proxy;Xray;sing-box;V2Ray;

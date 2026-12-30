@@ -1,0 +1,109 @@
+--- a/v2rayN/ServiceLib/ServiceLib.csproj
++++ b/v2rayN/ServiceLib/ServiceLib.csproj
+@@ -11,7 +11,6 @@
+ 			<TreatAsUsed>true</TreatAsUsed>
+ 		</PackageReference>
+ 		<PackageReference Include="sqlite-net-e" />
+-		<PackageReference Include="SQLite" />
+ 		<PackageReference Include="NLog" />
+ 		<PackageReference Include="WebDav.Client" />
+ 		<PackageReference Include="YamlDotNet" />
+--- a/v2rayN/v2rayN.Desktop/v2rayN.Desktop.csproj
++++ b/v2rayN/v2rayN.Desktop/v2rayN.Desktop.csproj
+@@ -22,7 +22,6 @@
+ 		<PackageReference Include="ProDataGrid" />
+ 		<PackageReference Include="ReactiveUI.Avalonia" />
+ 		<PackageReference Include="Semi.Avalonia" />
+-		<PackageReference Include="Semi.Avalonia.AvaloniaEdit" />
+ 		<PackageReference Include="Semi.Avalonia.DataGrid">
+ 			<TreatAsUsed>true</TreatAsUsed>
+ 		</PackageReference>
+--- a/v2rayN/v2rayN.Desktop/App.axaml
++++ b/v2rayN/v2rayN.Desktop/App.axaml
+@@ -14,12 +14,25 @@
+         <ResourceDictionary>
+             <ResourceDictionary.MergedDictionaries>
+                 <ResourceInclude Source="Assets/GlobalResources.axaml" />
++                <ResourceInclude Source="avares://AvaloniaEdit/Themes/Base.xaml" />
+             </ResourceDictionary.MergedDictionaries>
++            <!-- Bind AvaloniaEdit's base controls to the active Semi palette. -->
++            <StaticResource x:Key="SearchPanelFontSize" ResourceKey="SemiFontSizeRegular" />
++            <StaticResource x:Key="SearchPanelFontFamily" ResourceKey="SemiFontFamilyRegular" />
++            <StaticResource x:Key="SearchPanelBackgroundBrush" ResourceKey="SemiColorBackground1" />
++            <StaticResource x:Key="SearchPanelBorderBrush" ResourceKey="SemiColorBorder" />
++            <StaticResource x:Key="TextAreaSelectionBrush" ResourceKey="SemiColorHighlightBackground" />
++            <StaticResource x:Key="CompletionToolTipBackground" ResourceKey="ToolTipBackground" />
++            <StaticResource x:Key="CompletionToolTipForeground" ResourceKey="ToolTipForeground" />
++            <StaticResource x:Key="CompletionToolTipBorderBrush" ResourceKey="ToolTipBorderBrush" />
++            <StaticResource x:Key="CompletionToolTipBorderThickness" ResourceKey="ToolTipBorderThickness" />
++            <StaticResource x:Key="OverloadViewerBackground" ResourceKey="ToolTipBackground" />
++            <StaticResource x:Key="OverloadViewerForeground" ResourceKey="ToolTipForeground" />
++            <StaticResource x:Key="OverloadViewerBorderBrush" ResourceKey="ToolTipBorderBrush" />
+         </ResourceDictionary>
+     </Application.Resources>
+     <Application.Styles>
+         <semi:SemiTheme />
+-        <semi:AvaloniaEditSemiTheme />
+         <StyleInclude Source="avares://Semi.Avalonia.DataGrid/Index.axaml" />
+         <dialogHost:DialogHostStyles />
+         <StyleInclude Source="Assets/GlobalStyles.axaml" />
+--- a/v2rayN/v2rayN.Desktop/Common/AppBuilderExtension.cs
++++ b/v2rayN/v2rayN.Desktop/Common/AppBuilderExtension.cs
+@@ -2,19 +2,13 @@
+ 
+ public static class AppBuilderExtension
+ {
+-    private static readonly string DefaultFontFamilyName =
+-        Path.Combine(Global.AvaAssets, "Fonts#Noto Sans SC");
++    private const string DefaultFontFamilyName = "Noto Sans";
+ 
+     public static AppBuilder WithFontByDefault(this AppBuilder appBuilder)
+     {
+         var fallbacks = new List<FontFallback>();
+ 
+-        var notoSansSc = new FontFamily(DefaultFontFamilyName);
+-
+-        fallbacks.Add(new FontFallback
+-        {
+-            FontFamily = notoSansSc
+-        });
++        AddFontFallback(fallbacks, "Noto Sans CJK SC");
+ 
+         if (OperatingSystem.IsWindows())
+         {
+--- a/v2rayN/v2rayN.Desktop/Views/OptionSettingWindow.axaml.cs
++++ b/v2rayN/v2rayN.Desktop/Views/OptionSettingWindow.axaml.cs
+@@ -181,7 +181,7 @@
+         return lstFonts;
+     }
+ 
+-    private static string GetDefaultFontFamilyName() => "Noto Sans SC";
++    private static string GetDefaultFontFamilyName() => "Noto Sans";
+ 
+     private static bool IsInstalledFontFamilyName(string fontFamilyName)
+     {
+--- a/v2rayN/ServiceLib/Manager/CoreInfoManager.cs
++++ b/v2rayN/ServiceLib/Manager/CoreInfoManager.cs
+@@ -45,6 +45,22 @@
+             {
+                 fileName = vName;
+                 break;
++            }
++        }
++        // Preserve explicit per-user core updates. Keep the system and RPM
++        // fallbacks outside the directory copied into each profile at startup.
++        if (fileName.IsNullOrEmpty() && coreInfo.CoreType is ECoreType.Xray or ECoreType.sing_box)
++        {
++            var name = coreInfo.CoreType == ECoreType.Xray ? "xray" : "sing-box";
++            var system = Path.Combine("/usr/bin", name);
++            var packaged = Utils.GetBaseDirectory(Path.Combine("cores", name));
++            if (File.Exists(system))
++            {
++                return system;
++            }
++            if (File.Exists(packaged))
++            {
++                return packaged;
+             }
+         }
+         if (fileName.IsNullOrEmpty())
